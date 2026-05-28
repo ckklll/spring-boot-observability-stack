@@ -1,0 +1,29 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Local data dirs from running Prometheus / Grafana / Loki / Tempo as binaries
+prometheus-data/
+grafana-data/
+loki-data/
+tempo-data/
+data/
+
+# Downloaded binaries (we don't vendor them)
+bin/
+*.tar.gz
+*.zip
+
+# Logs
+*.log
+logs/
+
+# Secrets / local overrides
+.env
+.env.local
+*.local.yml

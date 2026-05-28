@@ -1,0 +1,15 @@
+# Grafana 看板 provisioning：把 /var/lib/grafana/dashboards 下的 JSON 自动注册为看板。
+# 后续往 stack/grafana/dashboards/ 下扔 JSON 文件即可被自动加载。
+
+apiVersion: 1
+
+providers:
+  - name: 'default'
+    orgId: 1
+    folder: ''
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

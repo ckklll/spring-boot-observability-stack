@@ -1,0 +1,14 @@
+# Grafana 数据源 provisioning：启动时自动注入 Prometheus 数据源，免手动添加。
+# 仅在 docker-compose 部署方式下生效（Grafana 加载 /etc/grafana/provisioning 目录）。
+#
+# 二进制部署 Grafana 时，本文件不会被自动读取，需要在 Grafana UI 里手动 Add data source。
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090   # 容器间网络，用 service 名互访
+    isDefault: true
+    editable: true

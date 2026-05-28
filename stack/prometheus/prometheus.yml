@@ -1,0 +1,36 @@
+# Prometheus 抓取配置。
+#
+# 抓取目标说明：
+#   - prometheus 自身：scrape 自己暴露的指标，用来观察 Prometheus 本身的健康度
+#   - mall-portal：scrape Spring Boot Actuator 的 /actuator/prometheus 端点
+#
+# 部署方式差异：
+#   - Windows 二进制方式：target 用 localhost:8085（Prometheus 和 mall-portal 都在主机上）
+#   - docker-compose 方式：把下方 mall-portal 的 target 改成 host.docker.internal:8085
+#     （Prometheus 在容器内，需要通过这个特殊域名访问主机上的 mall-portal 进程）
+
+global:
+  scrape_interval: 15s        # 抓取频率：每 15s 拉一次。过低浪费资源，过高分辨率差。
+  evaluation_interval: 15s    # 告警规则评估频率，先和 scrape 对齐
+  external_labels:
+    # external_labels 会附加到所有指标上送外部系统时；本地暂未启用 remote_write，先占位
+    cluster: 'local-dev'
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'mall-portal'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      # WSL2 + 原生 dockerd 部署：host.docker.internal 解析为 docker bridge 网关（172.17.0.1），
+      # 不指向 Windows 主机。改用 `ip route show default | awk '{print $3}'` 查到的 Windows host IP。
+      # 注意：WSL 重启后此 IP 可能变化。
+      - targets: ['172.31.160.1:8085']
+        labels:
+          application: 'mall-portal'
+          env: 'dev'
+
+# rule_files:
+#   - 'rules/*.yml'     # 告警规则文件（v0.4 阶段启用）

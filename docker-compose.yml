@@ -1,0 +1,51 @@
+# 标准部署方式：一键拉起 Prometheus + Grafana。
+#
+# 使用前提：本机 Docker Desktop 已经运行，且 host 上 mall-portal 监听在 8085。
+# 抓取目标：Prometheus 通过 host.docker.internal 访问主机上的 mall-portal。
+#   - 如果你在 Linux 上跑 Docker，没有 host.docker.internal，请用 network_mode: host
+#     或者在 prometheus.yml 里把 target 改成 host LAN IP。
+#
+# 启动：docker compose up -d
+# 停止：docker compose down
+# 日志：docker compose logs -f prometheus
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: obs-prometheus
+    restart: unless-stopped
+    ports:
+      # 主机 9090 已被 mall 的 MinIO 占用（minio 9000→主机 9090），改用 9091。
+      # 容器内仍是 9090，Grafana 通过容器内网 http://prometheus:9090 访问，不受影响。
+      - "9091:9090"
+    volumes:
+      - ./stack/prometheus:/etc/prometheus
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'      # 允许 POST /-/reload 热加载配置
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # Linux 兼容；Docker Desktop 自动注入
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: obs-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./stack/grafana/provisioning:/etc/grafana/provisioning
+      - ./stack/grafana/dashboards:/var/lib/grafana/dashboards
+      - grafana-data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-data:
+  grafana-data:
